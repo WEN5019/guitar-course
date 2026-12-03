@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1eb">
+  <title>管理後台｜吉他入門課</title><link rel="stylesheet" href="style.css">
+  <script defer src="config.js"></script><script defer src="api.js"></script><script defer src="admin.js"></script>
+</head>
+<body class="admin-page">
+  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">♪</span><span>社團活動 <b>／</b> 2027</span></a><nav><a class="nav-link" href="index.html">活動報名</a><a class="nav-link active" href="admin.html">管理後台 <span aria-hidden="true">↗</span></a></nav></header>
+  <main class="admin-main">
+    <div class="admin-heading"><div><p class="eyebrow">GUITAR CLASS / CONTROL ROOM</p><h1>報名管理</h1><p class="muted">檢視名單、管理報名狀態與租借名額。</p></div><span class="admin-badge">STAFF ACCESS</span></div>
+    <section class="panel login-panel" id="login-panel"><div><p class="eyebrow">ADMIN SIGN IN</p><h2>管理者登入</h2><p class="muted">密碼只會暫存在這個分頁的 sessionStorage。</p></div><form id="login-form" class="login-form"><label for="admin-password">管理密碼</label><div class="login-row"><input id="admin-password" type="password" autocomplete="current-password" required><button class="button button-primary" type="submit">登入後台</button></div><p class="inline-message" id="login-message" role="status"></p></form></section>
+    <section id="dashboard" class="hidden">
+      <div class="dashboard-top"><span class="connected"><i></i> 後端已連線</span><div><button id="refresh-button" class="button button-outline">重新整理</button><button id="logout-button" class="button button-quiet">登出</button></div></div>
+      <div class="admin-stat-grid">
+        <article class="stat-card"><span class="stat-label">課程名額</span><strong><span id="stat-capacity">—</span><small> 位</small></strong><span class="stat-note">正取 <b id="stat-accepted">—</b>　候補 <b id="stat-waiting">—</b></span></article>
+        <article class="stat-card"><span class="stat-label">報名狀態</span><strong class="dashboard-open" id="stat-open">—</strong><span class="stat-note">截止 <span id="stat-deadline">—</span></span></article>
+        <article class="stat-card rental-stat"><span class="stat-label">吉他租借</span><strong><span id="stat-rental">—</span><small> / <span id="stat-rental-total">—</span> 把可用</small></strong><span class="stat-note">正取與候補租借都計入</span></article>
+        <article class="stat-card"><span class="stat-label">報名紀錄</span><strong id="stat-total">—</strong><span class="stat-note">有效 <b id="stat-active">—</b> 筆</span></article>
+      </div>
+      <section class="panel control-panel"><div><p class="eyebrow">REGISTRATION CONTROL</p><h2>報名開關</h2><p class="muted">截止時間到達後，後端仍會自動停止收件。</p></div><label class="switch-control"><span id="switch-label">關閉報名</span><input type="checkbox" id="open-switch"><span class="switch-track"><i></i></span></label></section>
+      <section class="panel list-panel"><div class="list-heading"><div><p class="eyebrow">REGISTRATION LIST</p><h2>報名名單</h2></div><button id="csv-button" class="button button-dark">匯出 CSV <span aria-hidden="true">↓</span></button></div>
+        <div class="list-tools"><label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="搜尋姓名、Email、查詢碼…"></label><div class="status-counts"><span>正取 <b id="count-accepted">0</b></span><span>候補 <b id="count-waiting">0</b></span><span>已取消 <b id="count-cancelled">0</b></span></div></div>
+        <div class="table-wrap"><table><thead><tr><th>報名時間</th><th>查詢碼</th><th>狀態</th><th>姓名</th><th>Email</th><th>電話</th><th>吉他來源</th><th>程度</th><th>租借占用</th></tr></thead><tbody id="registration-rows"><tr><td colspan="9" class="empty-row">登入後載入名單</td></tr></tbody></table></div><p class="table-note">名單含個人資料，僅限課務管理使用。電話已按文字格式保存。</p>
+      </section>
+    </section>
+    <p class="inline-message page-message" id="dashboard-message" role="status"></p>
+  </main>
+  <footer class="site-footer"><span>資通四勤 121271008 <b>林文皓</b></span><span class="footer-meta"><a href="https://github.com/WEN5019/guitar-course" target="_blank" rel="noopener">原始碼 <span aria-hidden="true">↗</span></a><span>前端 v3</span><span>API <b id="api-version">—</b></span></span></footer>
+</body>
+</html>

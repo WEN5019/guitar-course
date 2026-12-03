@@ -1,267 +1,167 @@
-(() => {
-  'use strict';
+const $ = (selector) => document.querySelector(selector);
+const form = $("#registration-form");
+let currentInfo = null;
+let foundRegistration = null;
 
-  const API_URL = (window.APP_CONFIG && window.APP_CONFIG.apiUrl || '').trim();
-  const $ = (selector) => document.querySelector(selector);
-  const registerForm = $('#register-form');
-  const lookupForm = $('#lookup-form');
-  const registerSubmit = $('#register-submit');
-  const lookupSubmit = $('#lookup-submit');
-  const registerMessage = $('#register-message');
-  const lookupResult = $('#lookup-result');
-  const apiNotice = $('#api-notice');
-  const rentalAvailable = $('#rental-available');
-  const rentalCapacity = $('#rental-capacity');
+function setError(name, message = "") {
+  const box = document.getElementById(`${name}-error`);
+  if (box) box.textContent = message;
+  const input = form.elements[name] && form.elements[name].length ? form.elements[name][0] : form.elements[name];
+  if (input && input.type !== "radio") input.setAttribute("aria-invalid", String(Boolean(message)));
+}
 
-  const errors = {
-    CLOSED: '目前已停止報名或已超過截止時間。',
-    DUPLICATE: '這個 Email 已有一筆有效報名，請使用查詢碼查詢或取消。',
-    RENTAL_FULL: '租借名額已滿，請回到報名表改選「自備」。',
-    INVALID: '資料格式有誤，請檢查標示的欄位後再試一次。',
-    NOT_FOUND: '查無符合的有效報名，請確認查詢碼和 Email。',
-    UNAUTHORIZED: '管理密碼不正確。',
-    ADMIN_NOT_CONFIGURED: '管理功能尚未設定。',
-    SERVER: '系統暫時發生問題，請稍後再試。'
-  };
+function validEmail(value) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()); }
 
-  function apiConfigured() {
-    if (API_URL && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(API_URL)) return true;
-    apiNotice.hidden = false;
-    apiNotice.textContent = '報名後端尚未連接。請先部署 Apps Script 網頁應用程式，再將網址填入 config.js 的 apiUrl。';
-    registerSubmit.disabled = true;
-    lookupSubmit.disabled = true;
-    return false;
-  }
+function checkField(name) {
+  const value = form.elements[name] && form.elements[name].length ? form.elements[name][0].value : form.elements[name].value;
+  let message = "";
+  if (name === "name" && !value.trim()) message = "請填寫姓名。";
+  if (name === "email" && !validEmail(value)) message = "請輸入有效的 Email。";
+  if (name === "phone" && !/^09\d{8}$/.test(value.trim())) message = "請輸入 09 開頭的 10 碼手機號碼。";
+  if (name === "consent" && !$("#consent").checked) message = "請先勾選個資告知同意。";
+  setError(name, message);
+  return !message;
+}
 
-  async function request(payload, method = 'POST') {
-    if (!API_URL) throw new Error('CONFIG');
-    const options = { method, redirect: 'follow' };
-    if (method === 'POST') options.body = JSON.stringify(payload); // 故意不設定 Content-Type，避免 CORS 預檢
-    const response = await fetch(API_URL, options);
-    if (!response.ok) throw new Error('NETWORK');
-    const data = await response.json();
-    if (!data || typeof data.ok !== 'boolean') throw new Error('RESPONSE');
-    return data;
-  }
+function updateOpenState(info) {
+  currentInfo = info;
+  $("#capacity").textContent = info.capacity;
+  $("#accepted").textContent = info.accepted;
+  $("#waitlist").textContent = info.waitlist;
+  $("#rental-remaining").textContent = info.guitarRentalRemaining;
+  $("#rental-total").textContent = info.guitarRentalCapacity;
+  $("#choice-rental").textContent = info.guitarRentalRemaining;
+  $("#deadline").textContent = formatDate(info.deadline);
+  $("#api-version").textContent = info.apiVersion == null ? "—" : `v${info.apiVersion}`;
+  const open = info.open === true;
+  $("#open-status").textContent = open ? "目前開放報名" : "目前未開放報名";
+  $("#open-status").classList.toggle("status-closed", !open);
+  const banner = $("#closed-banner");
+  banner.classList.toggle("hidden", open);
+  banner.innerHTML = open ? "" : `<span class="notice-icon">!</span><p><strong>目前無法送出報名</strong><br>${new Date(info.deadline).getTime() < Date.now() ? "報名截止時間已過。" : "報名目前已關閉，請稍後再查看。"}</p>`;
+  const rentalRadio = document.querySelector('input[name="guitarSource"][value="租借"]');
+  rentalRadio.disabled = Number(info.guitarRentalRemaining) <= 0;
+  if (rentalRadio.disabled && rentalRadio.checked) document.querySelector('input[name="guitarSource"][value="自備"]').checked = true;
+  $("#submit-button").disabled = !open;
+}
 
-  function setMessage(element, text, type = 'info') {
-    element.className = `form-message message-${type}`;
-    element.textContent = text;
-    element.hidden = false;
-  }
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "未設定";
+  return new Intl.DateTimeFormat("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Taipei" }).format(date);
+}
 
-  function hideMessage(element) {
-    element.hidden = true;
-    element.textContent = '';
-  }
+async function refreshInfo() {
+  const info = await apiRequest({ action: "info" });
+  updateOpenState(info);
+  return info;
+}
 
-  function getErrorText(data) {
-    const base = errors[data.error] || errors.SERVER;
-    if (data.error === 'RENTAL_FULL' && Number.isFinite(data.rentalAvailable)) return `租借名額已滿（目前剩 ${data.rentalAvailable} 把），請改選「自備」。`;
-    return base;
-  }
+function validateForm() {
+  const valid = ["name", "email", "phone", "consent"].map(checkField).every(Boolean);
+  if (!currentInfo || !currentInfo.open) return false;
+  return valid;
+}
 
-  function focusInvalidField(data, form) {
-    if (data.error !== 'INVALID' || !data.field) return;
-    const fields = {
-      name: '#name', email: form === lookupForm ? '#lookup-email' : '#email', phone: '#phone',
-      consent: '#consent', guitarSource: 'input[name="guitarSource"]', level: 'input[name="level"]', code: '#lookup-code'
-    };
-    const control = fields[data.field] && document.querySelector(fields[data.field]);
-    if (control) control.focus();
-  }
+form.addEventListener("input", (event) => {
+  if (["name", "email", "phone"].includes(event.target.name)) checkField(event.target.name);
+});
+form.addEventListener("change", (event) => {
+  if (event.target.name === "guitarSource") setError("guitarSource", "");
+});
+$("#consent").addEventListener("change", () => checkField("consent"));
 
-  function formatDate(value) {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '請查看活動公告';
-    return new Intl.DateTimeFormat('zh-TW', {
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
-      timeZone: 'Asia/Taipei'
-    }).format(date).replaceAll('/', '.');
-  }
-
-  function renderInfo(info) {
-    const available = Math.max(0, Number(info.rentalAvailable) || 0);
-    const rentalTotal = Math.max(0, Number(info.rentalCapacity) || 0);
-    rentalAvailable.textContent = String(available);
-    rentalCapacity.textContent = String(rentalTotal);
-    $('#rental-bar').style.width = rentalTotal ? `${Math.min(100, available / rentalTotal * 100)}%` : '0%';
-    $('#rental-note').textContent = available
-      ? `目前還有 ${available} 把；選租借後會為你保留一個名額。`
-      : '目前已無可租借的吉他，可選自備報名。';
-    $('#fact-rental').textContent = String(rentalTotal);
-    $('#fact-capacity').textContent = String(Number(info.capacity) || 0);
-    $('#fact-deadline').textContent = formatDate(info.deadline).split(' ')[0];
-    $('#deadline-full').textContent = formatDate(info.deadline);
-
-    const rentalOption = document.querySelector('input[name="guitarSource"][value="租借"]');
-    const rentalLabel = rentalOption.closest('.choice-card');
-    rentalLabel.classList.toggle('choice-unavailable', available < 1);
-    rentalOption.disabled = available < 1;
-    rentalLabel.querySelector('small').textContent = available ? `目前可租 ${available} 把` : '目前已額滿';
-
-    if (!info.open) {
-      registerSubmit.disabled = true;
-      registerSubmit.textContent = '報名已截止';
-      apiNotice.hidden = false;
-      apiNotice.textContent = '目前報名已關閉或已截止；仍可使用下方查詢與取消功能。';
-    }
-  }
-
-  async function loadInfo() {
-    if (!apiConfigured()) {
-      $('#rental-note').textContent = '連接後端後會顯示最新可租借數量。';
-      return;
-    }
-    try {
-      const info = await request({}, 'GET');
-      if (info.ok) renderInfo(info);
-      else throw new Error(info.error || 'RESPONSE');
-    } catch (error) {
-      apiNotice.hidden = false;
-      apiNotice.textContent = '目前無法取得即時名額。請稍後重新整理；報名送出時仍會由後端再次確認名額。';
-      $('#rental-note').textContent = '暫時無法更新，送出報名時會再次確認。';
-    }
-  }
-
-  function registrationPayload(form) {
-    const formData = new FormData(form);
-    return {
-      action: 'register',
-      name: String(formData.get('name') || '').trim(),
-      email: String(formData.get('email') || '').trim(),
-      phone: String(formData.get('phone') || '').trim(),
-      consent: $('#consent').checked,
-      guitarSource: formData.get('guitarSource'),
-      level: formData.get('level')
-    };
-  }
-
-  registerForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    hideMessage(registerMessage);
-    if (!registerForm.reportValidity()) return;
-    if (!$('#consent').checked) {
-      $('#consent').focus();
-      setMessage(registerMessage, '請先勾選同意，才能送出報名。', 'error');
-      return;
-    }
-    if (!API_URL) {
-      setMessage(registerMessage, '後端尚未連接。請部署 Apps Script，並將網頁應用程式網址填入 config.js。', 'error');
-      return;
-    }
-    registerSubmit.disabled = true;
-    registerSubmit.textContent = '送出中…';
-    try {
-      const payload = registrationPayload(registerForm);
-      const result = await request(payload);
-      if (!result.ok) {
-        setMessage(registerMessage, getErrorText(result), 'error');
-        if (result.rentalAvailable !== undefined) rentalAvailable.textContent = String(result.rentalAvailable);
-        focusInvalidField(result, registerForm);
-        if (result.error === 'RENTAL_FULL') await loadInfo();
-        return;
-      }
-      const isWaitlist = result.status === '候補';
-      const extra = isWaitlist ? `目前候補第 ${result.waitlistPosition} 位。` : '你已取得正取名額。';
-      registerForm.reset();
-      setMessage(registerMessage, `報名成功！${extra} 請保存查詢碼：${result.code}`, 'success');
-      $('#lookup-code').value = result.code;
-      $('#lookup-email').value = payload.email;
-      if (result.rentalAvailable !== undefined) rentalAvailable.textContent = String(result.rentalAvailable);
-      await loadInfo();
-    } catch (error) {
-      setMessage(registerMessage, error.message === 'CONFIG' ? '後端尚未連接。' : '送出失敗，請確認網路後再試一次。', 'error');
-    } finally {
-      if (registerSubmit.textContent !== '報名已截止') {
-        registerSubmit.disabled = false;
-        registerSubmit.innerHTML = '送出報名 <span aria-hidden="true">↗</span>';
-      }
-    }
-  });
-
-  function renderLookupResult(result, email) {
-    lookupResult.replaceChildren();
-    lookupResult.className = 'lookup-result';
-    const head = document.createElement('div');
-    head.className = 'result-head';
-    const heading = document.createElement('strong');
-    heading.textContent = result.name || '報名資料';
-    const pill = document.createElement('span');
-    pill.className = `status-pill${result.status === '候補' ? ' status-wait' : ''}`;
-    pill.textContent = result.status;
-    head.append(heading, pill);
-    const detail = document.createElement('div');
-    detail.className = 'result-detail';
-    const fields = [
-      ['吉他來源', result.guitarSource], ['程度', result.level],
-      ...(result.status === '候補' ? [['候補序位', `第 ${result.waitlistPosition} 位`]] : [])
-    ];
-    fields.forEach(([label, value]) => {
-      const item = document.createElement('span');
-      const strong = document.createElement('b');
-      strong.textContent = `${label}：`;
-      item.append(strong, document.createTextNode(value || '—'));
-      detail.append(item);
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!validateForm()) return;
+  const button = $("#submit-button");
+  const original = button.innerHTML;
+  button.disabled = true;
+  button.innerHTML = '<span class="spinner"></span><span>處理中</span>';
+  try {
+    const data = new FormData(form);
+    const result = await apiRequest({ action: "register", name: data.get("name").trim(), email: data.get("email").trim(), phone: data.get("phone").trim(), consent: $("#consent").checked,
+      guitarSource: data.get("guitarSource"), level: data.get("level") });
+    const status = result.status === "正取" ? "正取" : `候補第 ${result.waitlistPosition} 位`;
+    $("#registration-result").innerHTML = `<div class="success-icon" aria-hidden="true">✓</div><p class="eyebrow">REGISTRATION COMPLETE</p><h3>報名已送出</h3><div class="result-line"><span>報名狀態</span><b>${escapeHTML(status)}</b></div><div class="result-line"><span>吉他來源</span><b>${escapeHTML(data.get("guitarSource"))}</b></div><div class="result-line"><span>程度</span><b>${escapeHTML(data.get("level"))}</b></div><div class="code-box"><span>請保存你的查詢碼</span><strong id="new-code">${escapeHTML(result.code)}</strong><button type="button" id="copy-code" class="button button-outline">複製</button></div><p class="muted small-text">可在「查詢與取消」使用查詢碼及 Email 查詢。剩餘可租借 ${result.guitarRentalRemaining} 把。</p>`;
+    $("#registration-result").classList.remove("hidden");
+    $("#registration-result").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("#copy-code").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(result.code); $("#copy-code").textContent = "已複製"; }
+      catch (_) { $("#copy-code").textContent = result.code; }
     });
-    lookupResult.append(head, detail);
-    if (result.status !== '已取消') {
-      const cancel = document.createElement('button');
-      cancel.type = 'button';
-      cancel.className = 'cancel-button';
-      cancel.textContent = '取消這筆報名';
-      cancel.addEventListener('click', () => cancelRegistration(result.code, email));
-      lookupResult.append(cancel);
+    form.reset();
+    ["name", "email", "phone", "consent"].forEach((name) => setError(name, ""));
+    await refreshInfo();
+  } catch (error) {
+    if (error.field) setError(error.field, ERROR_MESSAGES[error.code] || "請檢查這個欄位。");
+    else showInlineMessage("#form-message", error.message);
+    if (error.code === "RENTAL_FULL") {
+      setError("guitarSource", "租借吉他已額滿，請改選自備。請將來源改為自備後再送出。" );
+      document.querySelector('input[name="guitarSource"][value="自備"]').focus();
+      try { await refreshInfo(); } catch (_) { /* retain the API error */ }
+    } else if (error.code === "CLOSED") {
+      try { await refreshInfo(); } catch (_) { /* retain the API error */ }
     }
-    lookupResult.hidden = false;
+  } finally {
+    button.innerHTML = original;
+    button.disabled = !currentInfo || !currentInfo.open;
   }
+});
 
-  lookupForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    lookupResult.hidden = true;
-    if (!lookupForm.reportValidity()) return;
-    const code = String($('#lookup-code').value || '').trim().toUpperCase();
-    const email = String($('#lookup-email').value || '').trim();
-    $('#lookup-code').value = code;
-    lookupSubmit.disabled = true;
-    lookupSubmit.textContent = '查詢中…';
-    try {
-      const result = await request({ action: 'lookup', code, email });
-      if (!result.ok) {
-        lookupResult.className = 'lookup-result form-message message-error';
-        lookupResult.textContent = getErrorText(result);
-        lookupResult.hidden = false;
-        focusInvalidField(result, lookupForm);
-      } else renderLookupResult(result, email);
-    } catch (error) {
-      lookupResult.className = 'lookup-result form-message message-error';
-      lookupResult.textContent = '查詢失敗，請確認後端網址與網路連線。';
-      lookupResult.hidden = false;
-    } finally {
-      lookupSubmit.disabled = false;
-      lookupSubmit.innerHTML = '查詢報名 <span aria-hidden="true">→</span>';
-    }
-  });
+function showInlineMessage(selector, message, kind = "error") {
+  const box = $(selector);
+  if (!box) return;
+  box.textContent = message;
+  box.className = `inline-message ${kind}`;
+}
 
-  async function cancelRegistration(code, email) {
-    if (!window.confirm('確定取消這筆報名嗎？若是正取，候補第一位會遞補。')) return;
-    try {
-      const result = await request({ action: 'cancel', code, email });
-      if (!result.ok) {
-        lookupResult.className = 'lookup-result form-message message-error';
-        lookupResult.textContent = getErrorText(result);
-        return;
-      }
-      lookupResult.className = 'lookup-result form-message message-success';
-      lookupResult.textContent = result.promoted ? '已取消報名，候補第一位已遞補為正取。' : '已取消報名。';
-      if (result.rentalAvailable !== undefined) rentalAvailable.textContent = String(result.rentalAvailable);
-      await loadInfo();
-    } catch (error) {
-      lookupResult.className = 'lookup-result form-message message-error';
-      lookupResult.textContent = '取消失敗，請稍後再試一次。';
-    }
-  }
+$("#lookup-code").addEventListener("input", (event) => { event.target.value = event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, ""); $("#lookup-code-error").textContent = ""; });
+$("#lookup-email").addEventListener("input", () => { $("#lookup-email-error").textContent = ""; });
+$("#lookup-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const code = $("#lookup-code").value.trim();
+  const email = $("#lookup-email").value.trim();
+  let valid = true;
+  if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) { $("#lookup-code-error").textContent = "請輸入 8 碼英數查詢碼。"; valid = false; }
+  if (!validEmail(email)) { $("#lookup-email-error").textContent = "請輸入有效的 Email。"; valid = false; }
+  if (!valid) return;
+  const button = $("#lookup-button");
+  button.disabled = true; button.textContent = "查詢中…"; showInlineMessage("#lookup-message", "");
+  $("#cancel-confirm").classList.add("hidden");
+  try {
+    const result = await apiRequest({ action: "lookup", code, email });
+    foundRegistration = { code, email, registration: result.registration };
+    const r = result.registration;
+    $("#lookup-result").innerHTML = `<div class="lookup-summary"><span class="status-pill ${r.status === "正取" ? "accepted" : "waiting"}">${escapeHTML(r.status)}${r.status === "候補" ? `・第 ${r.waitlistPosition} 位` : ""}</span><dl><div><dt>姓名</dt><dd>${escapeHTML(r.name)}</dd></div><div><dt>吉他來源</dt><dd>${escapeHTML(r.guitarSource)}</dd></div><div><dt>程度</dt><dd>${escapeHTML(r.level)}</dd></div></dl><button id="start-cancel" class="text-button" type="button">取消這筆報名</button></div>`;
+    $("#lookup-result").classList.remove("hidden");
+    $("#start-cancel").addEventListener("click", () => $("#cancel-confirm").classList.remove("hidden"));
+    showInlineMessage("#lookup-message", "查詢成功。", "success");
+  } catch (error) {
+    foundRegistration = null; $("#lookup-result").classList.add("hidden"); showInlineMessage("#lookup-message", error.message);
+  } finally { button.disabled = false; button.textContent = "查詢報名"; }
+});
 
-  apiConfigured();
-  loadInfo();
-})();
+$("#cancel-no").addEventListener("click", () => $("#cancel-confirm").classList.add("hidden"));
+$("#cancel-yes").addEventListener("click", async () => {
+  if (!foundRegistration) return;
+  const button = $("#cancel-yes"); button.disabled = true; button.textContent = "處理中…";
+  try {
+    const result = await apiRequest({ action: "cancel", code: foundRegistration.code, email: foundRegistration.email });
+    $("#cancel-confirm").classList.add("hidden"); $("#lookup-result").classList.add("hidden"); foundRegistration = null;
+    showInlineMessage("#lookup-message", `已取消報名。可租借數量已更新為 ${result.guitarRentalRemaining} 把。`, "success");
+    await refreshInfo();
+  } catch (error) { showInlineMessage("#lookup-message", error.message); }
+  finally { button.disabled = false; button.textContent = "確認取消"; }
+});
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+}
+
+refreshInfo().catch((error) => {
+  $("#open-status").textContent = "活動資訊讀取失敗";
+  $("#closed-banner").textContent = error.message;
+  $("#closed-banner").classList.remove("hidden");
+  $("#submit-button").disabled = true;
+});
