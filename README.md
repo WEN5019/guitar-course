@@ -8,10 +8,11 @@
 | GitHub 儲存庫 | [WEN5019/guitar-course](https://github.com/WEN5019/guitar-course) |
 | GitHub Pages | https://WEN5019.github.io/guitar-course/ |
 | 試算表檢視 | [Google 試算表](https://docs.google.com/spreadsheets/d/1v_CSx2IDkbEnD32gZEd7e0nxrtzgrcu4/edit?gid=225717787#gid=225717787) |
-| 前端版本 | v3 |
+| Apps Script API | [網頁應用程式](https://script.google.com/macros/s/AKfycbxMvrTPHOmFt-fbuLjVS-fLwgMokyVtYLmsC9EIsFJIZsghDPoy-EFUO81PVFdlHA/exec) |
+| 前端版本 | v4 |
 | API 版本 | 1（由 `info` 回應提供） |
 
-> 部署注意：`config.js` 的 `API_URL` 目前留空。填入 Apps Script 網頁應用程式 `/exec` 網址後，報名、查詢、取消與後台才會連線。請勿把 `ADMIN_PASSWORD` 放入前端。
+> `config.js` 已設定 Apps Script 網頁應用程式 `/exec` 網址。請勿把 `ADMIN_PASSWORD` 放入前端。
 
 ## 架構與報名流程
 
@@ -35,7 +36,7 @@ flowchart LR
 3. 將 Apps Script 部署網址填入 `config.js`：
 
    ```js
-   const API_URL = "https://script.google.com/macros/s/部署代碼/exec";
+   const API_URL = "https://script.google.com/macros/s/AKfycbxMvrTPHOmFt-fbuLjVS-fLwgMokyVtYLmsC9EIsFJIZsghDPoy-EFUO81PVFdlHA/exec";
    ```
 
 4. GitHub Pages 從 `main` 分支根目錄 `/` 發布。本站正式網址為 <https://WEN5019.github.io/guitar-course/>。
@@ -113,4 +114,3 @@ flowchart LR
 | 第 3 位選「租借」遭拒，改選「自備」可報名 | 待測 |
 | 報名頁可租借數量隨報名更新 | 待測 |
 | 租借者取消後可租借數量加回 1 | 待測 |
-
