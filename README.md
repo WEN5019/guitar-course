@@ -7,7 +7,7 @@
 | 作者 | 資通四勤 121271008 林文皓 |
 | GitHub 儲存庫 | [WEN5019/guitar-course](https://github.com/WEN5019/guitar-course) |
 | GitHub Pages | https://WEN5019.github.io/guitar-course/ |
-| 試算表檢視 | **待補：請提供可檢視的試算表連結** |
+| 試算表檢視 | [Google 試算表](https://docs.google.com/spreadsheets/d/1v_CSx2IDkbEnD32gZEd7e0nxrtzgrcu4/edit?gid=225717787#gid=225717787) |
 | 前端版本 | v3 |
 | API 版本 | 1（由 `info` 回應提供） |
 
@@ -113,3 +113,4 @@ flowchart LR
 | 第 3 位選「租借」遭拒，改選「自備」可報名 | 待測 |
 | 報名頁可租借數量隨報名更新 | 待測 |
 | 租借者取消後可租借數量加回 1 | 待測 |
+
