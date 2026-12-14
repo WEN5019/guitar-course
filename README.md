@@ -9,7 +9,7 @@
 | GitHub Pages | [開啟報名頁](https://wen5019.github.io/guitar-course/) |
 | 試算表檢視 | [Google 試算表](https://docs.google.com/spreadsheets/d/1NmE3h8E033VnWRaWma5HDXGebgRsDUVYKpki1l6amyM/edit?gid=235995386#gid=235995386) |
 | Apps Script API | [網頁應用程式](https://script.google.com/macros/s/AKfycbxMvrTPHOmFt-fbuLjVS-fLwgMokyVtYLmsC9EIsFJIZsghDPoy-EFUO81PVFdlHA/exec) |
-| 前端版本 | v5 |
+| 前端版本 | v6 |
 | Apps Script 原始碼版本 | `gas/Code.gs` 的 `API_VERSION = 3` |
 
 > 目前已部署的 `/exec` `info` 回應為 API v2，前端會兼容其 `registeredCount`、`rentalCapacity`、`rentalAvailable` 等欄位，並顯示伺服器回傳的 API 版本。儲存庫中的 `gas/Code.gs` 是 API v3 原始碼；若要讓線上 API 也回傳 v3 欄位，需在 Apps Script 建立新版本並更新部署。

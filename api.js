@@ -1,4 +1,4 @@
-const FRONTEND_VERSION = "v5";
+const FRONTEND_VERSION = "v6";
 
 const AppAPI = (() => {
   const errorMessages = {

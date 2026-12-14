@@ -14,6 +14,9 @@
   let loading = false;
 
   $("#frontend-version").textContent = FRONTEND_VERSION;
+  AppAPI.info().then((publicInfo) => {
+    $("#api-version").textContent = publicInfo.apiVersion ? `v${publicInfo.apiVersion}` : "—";
+  }).catch(() => {});
 
   function safe(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
