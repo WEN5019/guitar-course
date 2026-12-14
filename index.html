@@ -3,86 +3,148 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f1eb">
+  <meta name="theme-color" content="#f6f3ec">
+  <meta name="description" content="社團八週吉他入門課報名與查詢">
   <title>吉他入門課｜活動報名</title>
   <link rel="stylesheet" href="style.css">
-  <script defer src="config.js"></script>
-  <script defer src="api.js"></script>
-  <script defer src="app.js"></script>
+  <script src="config.js" defer></script>
+  <script src="api.js" defer></script>
+  <script src="app.js" defer></script>
 </head>
-<body>
+<body id="top">
   <header class="site-header">
-    <a class="brand" href="index.html" aria-label="吉他入門課首頁"><span class="brand-mark" aria-hidden="true">♪</span><span>社團活動 <b>／</b> 2027</span></a>
-    <nav><a class="nav-link active" href="index.html">活動報名</a><a class="nav-link" href="admin.html">管理後台 <span aria-hidden="true">↗</span></a></nav>
+    <a class="brand" href="index.html" aria-label="吉他入門課首頁">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img"><path d="M31.5 5.5 42 16l-5.2 5.2c1.8 4.1 1.1 8.9-2.2 12.2l-5.2 5.2a9.8 9.8 0 0 1-13.9 0 9.8 9.8 0 0 1 0-13.9l5.2-5.2c3.3-3.3 8.1-4 12.2-2.2L38 12.2M25 23l8.5 8.5M11.5 31.5l5 5M22.7 26.1l-5.1 5.1m9.3-9.3-5.1 5.1"/></svg>
+      </span>
+      <span>社團課程 <span class="brand-dot">/</span> 2027</span>
+    </a>
+    <nav class="header-nav" aria-label="主要導覽">
+      <a href="#register">課程報名</a>
+      <a href="#lookup">查詢與取消</a>
+      <a class="nav-admin" href="admin.html">管理後台 <span aria-hidden="true">↗</span></a>
+    </nav>
   </header>
 
   <main>
-    <section class="hero">
+    <section class="hero wrap" aria-labelledby="page-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="live-dot"></span> 八週社團課程</p>
-        <h1>讓第一個和弦，<br><em>成為你的開始。</em></h1>
-        <p class="hero-description">從認識吉他、調音到彈出熟悉的旋律，和我們一起用八週，建立自己的音樂節奏。</p>
-        <div class="hero-tags"><span>零基礎友善</span><span>每週一次</span><span>可租借吉他</span></div>
+        <p class="eyebrow"><span class="eyebrow-line"></span> CLUB WORKSHOP · 8 WEEKS</p>
+        <h1 id="page-title">吉他入門課<span class="title-period">。</span></h1>
+        <p class="hero-description">從第一個和弦開始，和社團一起用八週認識吉他、找到自己的節奏。</p>
+        <a class="button button-primary hero-cta" href="#register">查看課程與報名 <span aria-hidden="true">↓</span></a>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <div class="sun-disc"></div><div class="music-note note-one">♪</div><div class="music-note note-two">♫</div>
-        <svg class="guitar-art" viewBox="0 0 260 410" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M116 74c10-33 48-43 68-20 17 20 8 45-8 64-11 13-6 27 13 42 44 34 53 87 32 131-19 39-56 56-94 43-40-14-59-53-46-91 7-21 22-37 28-55 5-17-2-28-20-35-27-11-45-27-41-50 4-23 29-41 68-29Z" fill="#E67646"/>
-          <path d="M139 88 163 77 199 209 174 216 139 88Z" fill="#D3633C" stroke="#2C2925" stroke-width="3"/>
-          <path d="m155 81 15-5M161 103l20-6M166 124l21-6M172 146l20-6M178 169l20-6M184 192l19-6" stroke="#2C2925" stroke-width="2"/>
-          <path d="M125 228c-8 13-11 26-8 38 4 18 20 29 38 25 17-3 27-20 23-38-3-13-12-22-27-28-10-4-21-3-26 3Z" fill="#F4F1EB" stroke="#2C2925" stroke-width="4"/>
-          <circle cx="146" cy="255" r="8" fill="#2C2925"/>
-          <path d="m130 94 53 197M136 91l54 199M142 88l55 200" stroke="#F4D5B0" stroke-width="1.5"/>
-          <path d="m131 91 17-7M186 287l13-4" stroke="#2C2925" stroke-width="4" stroke-linecap="round"/>
-          <path d="M89 330c22 10 51 13 77 4" stroke="#2C2925" stroke-width="3" stroke-linecap="round" opacity=".4"/>
+        <div class="art-sun"></div>
+        <span class="art-note note-one">♪</span><span class="art-note note-two">♫</span>
+        <svg class="hero-guitar" viewBox="0 0 260 420" role="img">
+          <path class="guitar-shadow" d="M124 23h15v112c31-13 62 11 60 40-1 15-10 23-12 39-2 16 8 26 9 45 3 38-25 70-60 72-34 2-66-23-67-59-1-25 13-37 10-57-2-16-17-26-15-45 2-23 21-39 45-39 5 0 10 1 15 3z"/>
+          <path class="guitar-body" d="M118 19h22v118c31-12 61 11 60 39 0 16-10 24-12 40-2 16 8 27 9 46 2 37-25 69-60 71-34 2-66-24-67-60-1-24 13-36 10-56-2-16-17-26-15-45 2-23 21-39 45-39 3 0 6 0 8 1z"/>
+          <path class="guitar-neck" d="M118 20h22v202h-22z"/><path class="guitar-head" d="m117 20 1-12 22-5 1 17z"/>
+          <circle class="guitar-hole" cx="129" cy="258" r="19"/><circle class="guitar-bridge" cx="129" cy="296" r="5"/>
+          <path class="guitar-strings" d="M120 7v289m4-290v290m4-291v291m4-291v291m4-290v290m4-289v289"/>
+          <path class="guitar-fret" d="M118 43h22m-22 22h22m-22 22h22m-22 22h22m-22 22h22m-22 22h22m-22 22h22m-22 22h22"/>
+          <path class="guitar-tuner" d="m118 10-9 2m10 3-9 3m31-8 9-2m-9 9 9 2"/>
         </svg>
-        <div class="art-caption">START WITH<br>ONE CHORD <span>✳</span></div>
+        <div class="art-caption">LEARN<br>YOUR<br>RHYTHM</div>
+        <div class="art-stamp">EST.<br>2027</div>
       </div>
     </section>
 
-    <section class="stats-grid" aria-label="活動資訊">
-      <article class="stat-card"><span class="stat-label">課程名額</span><strong><span id="capacity">—</span><small> 位</small></strong><span class="stat-note">正取名額</span></article>
-      <article class="stat-card"><span class="stat-label">目前報名</span><strong><span id="accepted">—</span><small> 正取</small></strong><span class="stat-note"><span id="waitlist">—</span> 位候補中</span></article>
-      <article class="stat-card rental-stat"><span class="stat-label">吉他可租借</span><strong><span id="rental-remaining">—</span><small> 把</small></strong><span class="stat-note">共 <span id="rental-total">—</span> 把，正取與候補都會保留</span></article>
-      <article class="stat-card"><span class="stat-label">報名截止</span><strong class="date-stat" id="deadline">讀取中</strong><span class="stat-note" id="open-status">正在確認報名狀態</span></article>
+    <section class="course-bar wrap" aria-label="課程資料">
+      <div><span class="bar-label">課程長度</span><strong>八週</strong></div>
+      <div><span class="bar-label">適合程度</span><strong>零基礎也可以</strong></div>
+      <div><span class="bar-label">吉他租借</span><strong>提供 2 把</strong></div>
+      <div><span class="bar-label">開課方式</span><strong>社團課程</strong></div>
     </section>
 
-    <div class="notice warning"><span class="notice-icon" aria-hidden="true">!</span><p><strong>課程作業提醒</strong><br>這是課程作業，請勿填寫真實的個人資料。</p></div>
-    <section class="content-grid">
-      <div class="form-panel panel">
-        <div class="section-heading"><div><p class="eyebrow">JOIN THE CLASS</p><h2>報名資料</h2></div><span class="required-note">＊為必填</span></div>
-        <div id="closed-banner" class="notice closed hidden" role="status"></div>
-        <form id="registration-form" novalidate>
-          <div class="field"><label for="name">姓名 <i>＊</i></label><input id="name" name="name" autocomplete="name" maxlength="80" placeholder="例如：小林" required><small class="field-error" id="name-error"></small></div>
-          <div class="field"><label for="email">Email <i>＊</i></label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required><small class="field-error" id="email-error"></small></div>
-          <div class="field"><label for="phone">手機號碼 <i>＊</i></label><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="09 開頭，共 10 碼" required><small class="field-error" id="phone-error"></small></div>
-          <fieldset class="field choice-field"><legend>吉他來源 <i>＊</i></legend><div class="choice-row">
-            <label class="choice"><input type="radio" name="guitarSource" value="自備" checked><span class="choice-mark"></span><span><b>自備吉他</b><small>我會帶自己的吉他</small></span></label>
-            <label class="choice"><input type="radio" name="guitarSource" value="租借"><span class="choice-mark"></span><span><b>向社團租借</b><small>剩餘 <span id="choice-rental">—</span> 把</small></span></label>
-          </div><small class="field-error" id="guitarSource-error"></small></fieldset>
-          <fieldset class="field choice-field"><legend>目前程度 <i>＊</i></legend><div class="choice-row">
-            <label class="choice"><input type="radio" name="level" value="完全沒學過" checked><span class="choice-mark"></span><span><b>完全沒學過</b><small>從最初階開始</small></span></label>
-            <label class="choice"><input type="radio" name="level" value="會幾個和弦"><span class="choice-mark"></span><span><b>會幾個和弦</b><small>想練習更多歌曲</small></span></label>
-          </div><small class="field-error" id="level-error"></small></fieldset>
-          <label class="consent"><input type="checkbox" id="consent" name="consent"><span class="checkmark"></span><span>我已閱讀個資告知事項並同意。資料僅用於本課程報名、聯絡與名單管理，課程結束後 30 日內由管理者刪除。</span></label>
-          <small class="field-error consent-error" id="consent-error"></small>
-          <button class="button button-primary submit-button" id="submit-button" type="submit"><span>送出報名</span><span aria-hidden="true">↗</span></button>
-          <p class="inline-message" id="form-message" role="status"></p>
-          <p class="form-footnote">送出即表示資料正確。租借數量會以後端即時名額為準。</p>
-        </form>
-        <section id="registration-result" class="result-card hidden" aria-live="polite"></section>
+    <section class="content-grid wrap">
+      <div class="main-column">
+        <section class="panel course-panel" aria-labelledby="course-heading">
+          <div class="section-heading">
+            <div><p class="eyebrow">THE CLASS</p><h2 id="course-heading">先認識這堂課</h2></div>
+            <span class="heading-index">01</span>
+          </div>
+          <p id="activity-description" class="course-copy">社團開的八週吉他課，沒有吉他的人可以向社團租借。</p>
+          <div class="live-stats" aria-live="polite">
+            <div class="live-stat"><span class="stat-label">正取名額</span><strong><span id="confirmed-count">—</span><small> / <span id="capacity">—</span></small></strong><span class="stat-foot">目前正取人數</span></div>
+            <div class="live-stat"><span class="stat-label">候補</span><strong id="waitlist-count">—</strong><span class="stat-foot">目前候補人數</span></div>
+            <div class="live-stat stat-rental"><span class="stat-label">可租借吉他</span><strong><span id="rental-available">—</span><small> 把</small></strong><span class="stat-foot">共 <span id="rental-limit">2</span> 把，正取與候補皆計入</span></div>
+          </div>
+          <div id="info-error" class="inline-message error-message" role="status" hidden></div>
+          <div class="course-meta">
+            <div><span class="meta-icon" aria-hidden="true">◷</span><span><b>報名截止</b><span id="deadline">載入中…</span></span></div>
+            <div><span class="meta-icon status-dot" aria-hidden="true"></span><span><b>報名狀態</b><span id="open-status">檢查中…</span></span></div>
+          </div>
+          <p id="closed-note" class="closed-note" hidden></p>
+        </section>
+
+        <section class="panel form-panel" id="register" aria-labelledby="register-heading">
+          <div class="section-heading">
+            <div><p class="eyebrow">JOIN THE CLASS</p><h2 id="register-heading">填寫報名資料</h2></div>
+            <span class="heading-index">02</span>
+          </div>
+          <div class="privacy-reminder"><span aria-hidden="true">ⓘ</span><p><strong>這是課程作業，請勿填寫真實的個人資料。</strong><br>請使用假資料體驗報名流程。</p></div>
+          <form id="registration-form" novalidate>
+            <div class="form-row two-col">
+              <label class="field" for="name"><span class="field-label">姓名 <i>*</i></span><input id="name" name="name" autocomplete="off" maxlength="80" placeholder="例如：林同學" required aria-describedby="name-error"><span class="field-error" id="name-error"></span></label>
+              <label class="field" for="email"><span class="field-label">Email <i>*</i></span><input id="email" name="email" type="email" autocomplete="off" maxlength="254" placeholder="name@example.com" required aria-describedby="email-error"><span class="field-error" id="email-error"></span></label>
+            </div>
+            <div class="form-row two-col">
+              <label class="field" for="phone"><span class="field-label">手機號碼 <i>*</i></span><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="09xxxxxxxx" required aria-describedby="phone-error"><span class="field-hint">請使用 09 開頭的 10 碼假號碼</span><span class="field-error" id="phone-error"></span></label>
+              <fieldset class="field choice-field"><legend class="field-label">目前程度 <i>*</i></legend><div class="choice-row"><label class="choice"><input type="radio" name="level" value="完全沒學過" required><span>完全沒學過</span></label><label class="choice"><input type="radio" name="level" value="會幾個和弦"><span>會幾個和弦</span></label></div><span class="field-error" id="level-error"></span></fieldset>
+            </div>
+            <fieldset class="field guitar-choice"><legend class="field-label">吉他來源 <i>*</i></legend><div class="guitar-options">
+              <label class="guitar-option"><input type="radio" name="guitarSource" value="自備" required><span class="option-check"></span><span class="option-copy"><b>我會自備吉他</b><small>使用自己的吉他上課</small></span><span class="option-symbol" aria-hidden="true">♬</span></label>
+              <label class="guitar-option" id="rental-option"><input type="radio" name="guitarSource" value="租借"><span class="option-check"></span><span class="option-copy"><b>向社團租借</b><small>尚有 <strong id="rental-option-count">—</strong> 把可租</small></span><span class="option-symbol rental-symbol" aria-hidden="true">↗</span></label>
+            </div><span class="field-error" id="guitarSource-error"></span></fieldset>
+            <div class="consent-box">
+              <label class="consent-label"><input id="consent" name="consent" type="checkbox" required><span>我已閱讀並同意個人資料告知事項。</span></label>
+              <p>資料蒐集目的：處理課程報名、候補遞補與課程聯繫。保存期限：課程結束後 6 個月，期滿刪除。請勿填寫真實個人資料。</p>
+              <span class="field-error" id="consent-error"></span>
+            </div>
+            <div id="register-message" class="form-message" role="status" aria-live="polite" hidden></div>
+            <button class="button button-primary submit-button" id="submit-registration" type="submit"><span>送出報名</span><span aria-hidden="true">→</span></button>
+            <p class="form-footnote">送出後會取得 8 碼查詢碼，請自行保存。</p>
+          </form>
+          <section id="registration-result" class="result-card" aria-live="polite" hidden></section>
+        </section>
+
+        <section class="panel lookup-panel" id="lookup" aria-labelledby="lookup-heading">
+          <div class="section-heading">
+            <div><p class="eyebrow">YOUR REGISTRATION</p><h2 id="lookup-heading">查詢與取消</h2></div>
+            <span class="heading-index">03</span>
+          </div>
+          <p class="section-intro">使用報名後取得的查詢碼與 Email 確認狀態，或取消報名。</p>
+          <form id="lookup-form" novalidate>
+            <div class="form-row two-col">
+              <label class="field" for="lookup-code"><span class="field-label">8 碼查詢碼</span><input id="lookup-code" name="code" maxlength="8" autocomplete="off" placeholder="例如 A1B2C3D4" required aria-describedby="lookup-code-error"><span class="field-error" id="lookup-code-error"></span></label>
+              <label class="field" for="lookup-email"><span class="field-label">報名時的 Email</span><input id="lookup-email" name="email" type="email" autocomplete="off" placeholder="name@example.com" required aria-describedby="lookup-email-error"><span class="field-error" id="lookup-email-error"></span></label>
+            </div>
+            <div id="lookup-message" class="form-message" role="status" aria-live="polite" hidden></div>
+            <button class="button button-outline" id="lookup-button" type="submit">查詢報名 <span aria-hidden="true">→</span></button>
+          </form>
+          <section id="lookup-result" class="lookup-result" aria-live="polite" hidden></section>
+          <div id="cancel-confirm" class="cancel-confirm" role="group" aria-labelledby="cancel-confirm-title" hidden>
+            <div><strong id="cancel-confirm-title">確定要取消這筆報名嗎？</strong><p>取消後，若你是正取，候補第一位會遞補。租借吉他名額也會釋出。</p></div>
+            <div class="confirm-actions"><button class="button button-danger" id="confirm-cancel" type="button">確認取消</button><button class="button button-quiet" id="keep-registration" type="button">先保留</button></div>
+          </div>
+        </section>
       </div>
+
       <aside class="side-column">
-        <article class="panel course-card"><div class="course-icon" aria-hidden="true">♫</div><p class="eyebrow">ABOUT THE COURSE</p><h3>一起開始，<br>不用急著完美。</h3><p>八週吉他入門課，從持琴、調音到基本和弦，循序練習，讓音樂自然走進生活。</p><div class="course-rule"></div><div class="course-detail"><span>課程長度</span><b>八週</b></div><div class="course-detail"><span>適合對象</span><b>初學者與和弦入門者</b></div><div class="course-detail"><span>租借數量</span><b>限 2 把，報名即保留</b></div></article>
-        <article class="panel lookup-card"><p class="eyebrow">YOUR REGISTRATION</p><h3>查詢與取消</h3><p class="muted">輸入報名完成時取得的查詢碼和 Email。</p>
-          <form id="lookup-form" novalidate><div class="field compact"><label for="lookup-code">8 碼查詢碼</label><input id="lookup-code" maxlength="8" autocapitalize="characters" placeholder="例：A2BC3DEF" required><small class="field-error" id="lookup-code-error"></small></div><div class="field compact"><label for="lookup-email">報名 Email</label><input id="lookup-email" type="email" placeholder="name@example.com" required><small class="field-error" id="lookup-email-error"></small></div><button class="button button-outline full-button" id="lookup-button" type="submit">查詢報名</button></form>
-          <div id="lookup-result" class="lookup-result hidden" aria-live="polite"></div>
-          <div id="cancel-confirm" class="cancel-confirm hidden"><p>確定取消這筆報名嗎？若你選擇租借，吉他名額會釋出。</p><div><button id="cancel-no" type="button" class="button button-outline">先不要</button><button id="cancel-yes" type="button" class="button button-danger">確認取消</button></div></div>
-          <p id="lookup-message" class="inline-message" role="status"></p>
-        </article>
+        <div class="side-note"><span class="side-number">01</span><h3>不需要經驗</h3><p>從認識吉他、調音與基本和弦開始，零基礎也能一起上課。</p><span class="note-line"></span></div>
+        <div class="side-note side-note-cream"><span class="side-number">02</span><h3>租借數量有限</h3><p>社團提供 2 把吉他，依報名先後保留，正取與候補都會占用租借名額。</p><span class="rental-mini" aria-hidden="true">2<span>把</span></span></div>
+        <div class="side-note side-note-dark"><span class="side-number">03</span><h3>查詢碼請收好</h3><p>查詢或取消時，需要同時輸入查詢碼與 Email。</p><div class="mini-chord" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <a class="admin-shortcut" href="admin.html"><span>管理者入口</span><span aria-hidden="true">↗</span></a>
       </aside>
     </section>
   </main>
-  <footer class="site-footer"><span>資通四勤 121271008 <b>林文皓</b></span><span class="footer-meta"><a href="https://github.com/WEN5019/guitar-course" target="_blank" rel="noopener">原始碼 <span aria-hidden="true">↗</span></a><span>前端 v4</span><span>API <b id="api-version">—</b></span></span></footer>
+
+  <footer class="site-footer wrap">
+    <a class="footer-brand" href="#top">GUITAR<br><span>BEGINNERS</span></a>
+    <div class="footer-credit"><span>資通四勤 121271008 【林文皓】</span><a href="https://github.com/WEN5019/guitar-course" class="source-link" target="_blank" rel="noopener noreferrer">原始碼 ↗</a></div>
+    <div class="footer-version"><span>FRONTEND <b id="frontend-version">v5</b></span><span>API <b id="api-version">—</b></span></div>
+  </footer>
 </body>
 </html>

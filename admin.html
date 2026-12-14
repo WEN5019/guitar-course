@@ -1,31 +1,67 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4f1eb">
-  <title>管理後台｜吉他入門課</title><link rel="stylesheet" href="style.css">
-  <script defer src="config.js"></script><script defer src="api.js"></script><script defer src="admin.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3ec">
+  <title>管理後台｜吉他入門課</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <script src="api.js" defer></script>
+  <script src="admin.js" defer></script>
 </head>
 <body class="admin-page">
-  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">♪</span><span>社團活動 <b>／</b> 2027</span></a><nav><a class="nav-link" href="index.html">活動報名</a><a class="nav-link active" href="admin.html">管理後台 <span aria-hidden="true">↗</span></a></nav></header>
-  <main class="admin-main">
-    <div class="admin-heading"><div><p class="eyebrow">GUITAR CLASS / CONTROL ROOM</p><h1>報名管理</h1><p class="muted">檢視名單、管理報名狀態與租借名額。</p></div><span class="admin-badge">STAFF ACCESS</span></div>
-    <section class="panel login-panel" id="login-panel"><div><p class="eyebrow">ADMIN SIGN IN</p><h2>管理者登入</h2><p class="muted">密碼只會暫存在這個分頁的 sessionStorage。</p></div><form id="login-form" class="login-form"><label for="admin-password">管理密碼</label><div class="login-row"><input id="admin-password" type="password" autocomplete="current-password" required><button class="button button-primary" type="submit">登入後台</button></div><p class="inline-message" id="login-message" role="status"></p></form></section>
-    <section id="dashboard" class="hidden">
-      <div class="dashboard-top"><span class="connected"><i></i> 後端已連線</span><div><button id="refresh-button" class="button button-outline">重新整理</button><button id="logout-button" class="button button-quiet">登出</button></div></div>
-      <div class="admin-stat-grid">
-        <article class="stat-card"><span class="stat-label">課程名額</span><strong><span id="stat-capacity">—</span><small> 位</small></strong><span class="stat-note">正取 <b id="stat-accepted">—</b>　候補 <b id="stat-waiting">—</b></span></article>
-        <article class="stat-card"><span class="stat-label">報名狀態</span><strong class="dashboard-open" id="stat-open">—</strong><span class="stat-note">截止 <span id="stat-deadline">—</span></span></article>
-        <article class="stat-card rental-stat"><span class="stat-label">吉他租借</span><strong><span id="stat-rental">—</span><small> / <span id="stat-rental-total">—</span> 把可用</small></strong><span class="stat-note">正取與候補租借都計入</span></article>
-        <article class="stat-card"><span class="stat-label">報名紀錄</span><strong id="stat-total">—</strong><span class="stat-note">有效 <b id="stat-active">—</b> 筆</span></article>
+  <header class="site-header">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M31.5 5.5 42 16l-5.2 5.2c1.8 4.1 1.1 8.9-2.2 12.2l-5.2 5.2a9.8 9.8 0 0 1-13.9 0 9.8 9.8 0 0 1 0-13.9l5.2-5.2c3.3-3.3 8.1-4 12.2-2.2L38 12.2M25 23l8.5 8.5M11.5 31.5l5 5M22.7 26.1l-5.1 5.1m9.3-9.3-5.1 5.1"/></svg></span><span>社團課程 <span class="brand-dot">/</span> 2027</span></a>
+    <nav class="header-nav" aria-label="主要導覽"><a href="index.html">返回報名頁 <span aria-hidden="true">↗</span></a></nav>
+  </header>
+
+  <main class="admin-main wrap">
+    <section class="admin-heading">
+      <div><p class="eyebrow"><span class="eyebrow-line"></span> PRIVATE DASHBOARD</p><h1>課程管理<span class="title-period">。</span></h1><p>吉他入門課 · 報名名單與課程狀態</p></div>
+      <div class="admin-heading-mark" aria-hidden="true">G<span>♬</span></div>
+    </section>
+
+    <section class="panel admin-login" id="login-panel" aria-labelledby="login-title">
+      <div class="section-heading"><div><p class="eyebrow">ADMIN ACCESS</p><h2 id="login-title">管理者登入</h2></div><span class="heading-index">01</span></div>
+      <p class="section-intro">輸入 Apps Script 指令碼屬性中的管理密碼。密碼只會暫存在這個分頁的 sessionStorage。</p>
+      <form id="login-form" class="login-form" novalidate>
+        <label class="field" for="admin-password"><span class="field-label">管理密碼</span><input id="admin-password" type="password" autocomplete="current-password" required placeholder="輸入管理密碼"></label>
+        <button class="button button-primary" id="login-button" type="submit">登入後台 <span aria-hidden="true">→</span></button>
+      </form>
+      <div id="login-message" class="form-message" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="admin-toolbar">
+        <div class="admin-toolbar-title"><span class="live-indicator"></span><span>已連線至報名資料</span></div>
+        <div class="toolbar-actions"><button class="button button-outline" id="refresh-list" type="button">重新整理</button><button class="button button-quiet" id="logout" type="button">登出</button></div>
       </div>
-      <section class="panel control-panel"><div><p class="eyebrow">REGISTRATION CONTROL</p><h2>報名開關</h2><p class="muted">截止時間到達後，後端仍會自動停止收件。</p></div><label class="switch-control"><span id="switch-label">關閉報名</span><input type="checkbox" id="open-switch"><span class="switch-track"><i></i></span></label></section>
-      <section class="panel list-panel"><div class="list-heading"><div><p class="eyebrow">REGISTRATION LIST</p><h2>報名名單</h2></div><button id="csv-button" class="button button-dark">匯出 CSV <span aria-hidden="true">↓</span></button></div>
-        <div class="list-tools"><label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="搜尋姓名、Email、查詢碼…"></label><div class="status-counts"><span>正取 <b id="count-accepted">0</b></span><span>候補 <b id="count-waiting">0</b></span><span>已取消 <b id="count-cancelled">0</b></span></div></div>
-        <div class="table-wrap"><table><thead><tr><th>報名時間</th><th>查詢碼</th><th>狀態</th><th>姓名</th><th>Email</th><th>電話</th><th>吉他來源</th><th>程度</th><th>租借占用</th></tr></thead><tbody id="registration-rows"><tr><td colspan="9" class="empty-row">登入後載入名單</td></tr></tbody></table></div><p class="table-note">名單含個人資料，僅限課務管理使用。電話已按文字格式保存。</p>
+      <div class="admin-stats" aria-live="polite">
+        <article class="admin-stat"><span>正取</span><strong id="count-confirmed">0</strong></article>
+        <article class="admin-stat"><span>候補</span><strong id="count-waitlist">0</strong></article>
+        <article class="admin-stat"><span>已取消</span><strong id="count-cancelled">0</strong></article>
+        <article class="admin-stat admin-stat-accent"><span>租借占用</span><strong><span id="count-rental">0</span><small> / <span id="rental-total">2</span></small></strong></article>
+      </div>
+      <section class="panel admin-settings" aria-labelledby="settings-title">
+        <div><p class="eyebrow">REGISTRATION STATUS</p><h2 id="settings-title">報名開關</h2><p class="section-intro">關閉後會停止新報名，既有資料仍可查詢與取消。</p></div>
+        <div class="toggle-wrap"><span id="toggle-label">讀取中</span><label class="switch"><input id="open-toggle" type="checkbox" aria-label="開啟或關閉報名"><span class="switch-slider"></span></label></div>
+      </section>
+      <div id="admin-message" class="form-message" role="status" aria-live="polite" hidden></div>
+
+      <section class="panel roster-panel" aria-labelledby="roster-title">
+        <div class="section-heading roster-heading"><div><p class="eyebrow">ROSTER</p><h2 id="roster-title">報名名單</h2><p class="section-intro">正取、候補與已取消資料</p></div><span class="heading-index">02</span></div>
+        <div class="roster-tools"><label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜尋姓名、Email、查詢碼…" aria-label="搜尋報名名單"></label><button class="button button-primary export-button" id="export-csv" type="button">匯出 CSV <span aria-hidden="true">↓</span></button></div>
+        <div class="table-wrap" role="region" aria-label="報名名單表格" tabindex="0"><table><thead><tr><th>時間</th><th>查詢碼</th><th>狀態</th><th>姓名</th><th>Email</th><th>電話</th><th>吉他來源</th><th>程度</th><th>租借名額</th></tr></thead><tbody id="roster-body"><tr><td colspan="9" class="table-empty">登入後載入名單。</td></tr></tbody></table></div>
+        <p class="table-count" id="table-count">0 筆資料</p>
       </section>
     </section>
-    <p class="inline-message page-message" id="dashboard-message" role="status"></p>
   </main>
-  <footer class="site-footer"><span>資通四勤 121271008 <b>林文皓</b></span><span class="footer-meta"><a href="https://github.com/WEN5019/guitar-course" target="_blank" rel="noopener">原始碼 <span aria-hidden="true">↗</span></a><span>前端 v4</span><span>API <b id="api-version">—</b></span></span></footer>
+
+  <footer class="site-footer wrap">
+    <a class="footer-brand" href="index.html">GUITAR<br><span>BEGINNERS</span></a>
+    <div class="footer-credit"><span>資通四勤 121271008 【林文皓】</span><a href="https://github.com/WEN5019/guitar-course" class="source-link" target="_blank" rel="noopener noreferrer">原始碼 ↗</a></div>
+    <div class="footer-version"><span>FRONTEND <b id="frontend-version">v5</b></span><span>API <b id="api-version">—</b></span></div>
+  </footer>
 </body>
 </html>
