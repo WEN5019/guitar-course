@@ -1,53 +1,57 @@
-const API_VERSION = 1;
+﻿const API_VERSION = 3;
 
-const REGISTRATION_SHEET = 'registrations';
+const REG_SHEET = 'registrations';
 const SETTINGS_SHEET = 'settings';
-const REGISTRATION_HEADERS = [
-  '時間', '查詢碼', '狀態', '姓名', 'Email', '電話', '吉他來源', '程度', '租借占用'
+const STATUS_CONFIRMED = '正取';
+const STATUS_WAITLIST = '候補';
+const STATUS_CANCELLED = '已取消';
+const DEFAULT_SETTINGS = [
+  ['capacity', '5'],
+  ['deadline', '2027-02-28T23:59:00+08:00'],
+  ['open', 'true'],
+  ['guitarRentalLimit', '2']
 ];
-const DEFAULT_SETTINGS = {
-  capacity: '5',
-  deadline: '2027-02-28T23:59:00+08:00',
-  open: 'true',
-  guitarRentalCapacity: '2'
-};
-const ACTIVE_STATUSES = ['正取', '候補'];
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const REG_HEADERS = [
+  '時間', '查詢碼', '狀態', '姓名', 'Email', '電話',
+  '吉他來源', '程度', '租借名額占用'
+];
 
-/** Run once from the bound spreadsheet to create the sheets and initial settings. */
 function setup() {
-  return withScriptLock_(function () {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (!ss) throw new Error('Run setup from a spreadsheet-bound Apps Script project.');
-    PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', ss.getId());
-
-    var registrations = ss.getSheetByName(REGISTRATION_SHEET);
-    if (!registrations) registrations = ss.insertSheet(REGISTRATION_SHEET);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) throw new Error('請在目標 Google 試算表中開啟 Apps Script。');
+    let registrations = ss.getSheetByName(REG_SHEET);
+    if (!registrations) registrations = ss.insertSheet(REG_SHEET);
     if (registrations.getLastRow() === 0) {
-      registrations.getRange(1, 1, 1, REGISTRATION_HEADERS.length).setValues([REGISTRATION_HEADERS]);
-    } else if (registrations.getRange(1, 1, 1, REGISTRATION_HEADERS.length).getValues()[0].join('|') !== REGISTRATION_HEADERS.join('|')) {
-      throw new Error('registrations header does not match the expected columns.');
+      registrations.getRange(1, 1, 1, REG_HEADERS.length).setValues([REG_HEADERS]);
+      registrations.setFrozenRows(1);
     }
-    registrations.setFrozenRows(1);
-
-    var settings = ss.getSheetByName(SETTINGS_SHEET);
+    let settings = ss.getSheetByName(SETTINGS_SHEET);
     if (!settings) settings = ss.insertSheet(SETTINGS_SHEET);
-    if (settings.getLastRow() === 0) settings.getRange(1, 1, 1, 2).setValues([['key', 'value']]);
-    else if (settings.getRange(1, 1, 1, 2).getValues()[0].join('|') !== 'key|value') {
-      throw new Error('settings header must be key,value.');
+    if (settings.getLastRow() === 0) {
+      settings.getRange(1, 1, 1, 2).setValues([['key', 'value']]);
+      settings.getRange(2, 1, DEFAULT_SETTINGS.length, 2).setValues(DEFAULT_SETTINGS);
+      settings.setFrozenRows(1);
+    } else {
+      const existing = readSettings_(settings);
+      DEFAULT_SETTINGS.forEach(function (entry) {
+        if (!Object.prototype.hasOwnProperty.call(existing, entry[0])) {
+          settings.appendRow(entry);
+        }
+      });
     }
-    var rows = settings.getLastRow() > 1 ? settings.getRange(2, 1, settings.getLastRow() - 1, 2).getValues() : [];
-    var present = {};
-    rows.forEach(function (row) { present[String(row[0])] = true; });
-    Object.keys(DEFAULT_SETTINGS).forEach(function (key) {
-      if (!present[key]) settings.appendRow([key, DEFAULT_SETTINGS[key]]);
-    });
-    settings.setFrozenRows(1);
-    return { ok: true, apiVersion: API_VERSION };
-  });
+    return { ok: true };
+  } catch (err) {
+    console.error(err && err.stack ? err.stack : err);
+    return { ok: false, error: 'SERVER' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
-function doGet(e) {
+function doGet() {
   try {
     return jsonOutput_(handleInfo_());
   } catch (err) {
@@ -58,21 +62,25 @@ function doGet(e) {
 function doPost(e) {
   try {
     if (!e || !e.postData || typeof e.postData.contents !== 'string') {
-      return jsonOutput_(failure_('INVALID', 'request'));
+      return jsonOutput_({ ok: false, error: 'INVALID', field: 'body' });
     }
-    var body;
-    try { body = JSON.parse(e.postData.contents); }
-    catch (_) { return jsonOutput_(failure_('INVALID', 'request')); }
-    if (!body || typeof body !== 'object' || Array.isArray(body)) return jsonOutput_(failure_('INVALID', 'request'));
-
-    switch (body.action) {
+    let payload;
+    try {
+      payload = JSON.parse(e.postData.contents);
+    } catch (parseError) {
+      return jsonOutput_({ ok: false, error: 'INVALID', field: 'body' });
+    }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return jsonOutput_({ ok: false, error: 'INVALID', field: 'body' });
+    }
+    switch (payload.action) {
       case 'info': return jsonOutput_(handleInfo_());
-      case 'register': return jsonOutput_(withScriptLock_(function () { return handleRegister_(body); }));
-      case 'lookup': return jsonOutput_(handleLookup_(body));
-      case 'cancel': return jsonOutput_(withScriptLock_(function () { return handleCancel_(body); }));
-      case 'adminList': return jsonOutput_(handleAdminList_(body));
-      case 'adminSet': return jsonOutput_(withScriptLock_(function () { return handleAdminSet_(body); }));
-      default: return jsonOutput_(failure_('INVALID', 'action'));
+      case 'register': return jsonOutput_(handleRegister_(payload));
+      case 'lookup': return jsonOutput_(handleLookup_(payload));
+      case 'cancel': return jsonOutput_(handleCancel_(payload));
+      case 'adminList': return jsonOutput_(handleAdminList_(payload));
+      case 'adminSet': return jsonOutput_(handleAdminSet_(payload));
+      default: return jsonOutput_({ ok: false, error: 'INVALID', field: 'action' });
     }
   } catch (err) {
     return jsonOutput_(serverError_(err));
@@ -80,259 +88,224 @@ function doPost(e) {
 }
 
 function handleInfo_() {
-  var state = readState_();
-  var active = state.entries.filter(function (entry) { return ACTIVE_STATUSES.indexOf(entry.status) !== -1; });
-  var rentalCount = active.filter(function (entry) { return entry.guitarSource === '租借'; }).length;
-  var now = new Date();
-  var deadline = new Date(state.settings.deadline);
-  var isOpen = String(state.settings.open).toLowerCase() === 'true' && !isNaN(deadline.getTime()) && now <= deadline;
+  const settings = getSettings_();
+  const rows = getRegistrationRows_();
+  const active = rows.filter(isActive_);
+  const confirmed = active.filter(function (row) { return row.status === STATUS_CONFIRMED; }).length;
+  const waiting = active.filter(function (row) { return row.status === STATUS_WAITLIST; }).length;
+  const rentalLimit = positiveInt_(settings.guitarRentalLimit, 2);
+  const rentalCount = active.filter(function (row) { return row.guitarSource === '租借'; }).length;
+  const deadline = String(settings.deadline || '');
+  const deadlineMs = Date.parse(deadline);
+  const openSetting = String(settings.open).toLowerCase() === 'true';
+  const isOpen = openSetting && !isNaN(deadlineMs) && Date.now() <= deadlineMs;
   return {
     ok: true,
     apiVersion: API_VERSION,
-    capacity: numberSetting_(state.settings.capacity, 5),
-    accepted: active.filter(function (entry) { return entry.status === '正取'; }).length,
-    waitlist: active.filter(function (entry) { return entry.status === '候補'; }).length,
-    deadline: state.settings.deadline,
+    capacity: positiveInt_(settings.capacity, 5),
+    confirmedCount: confirmed,
+    waitlistCount: waiting,
+    deadline: deadline,
     open: isOpen,
-    guitarRentalCapacity: numberSetting_(state.settings.guitarRentalCapacity, 2),
-    guitarRentalRemaining: Math.max(0, numberSetting_(state.settings.guitarRentalCapacity, 2) - rentalCount)
+    guitarRentalLimit: rentalLimit,
+    guitarRentalAvailable: Math.max(0, rentalLimit - rentalCount)
   };
 }
 
-function handleRegister_(body) {
-  var invalid = validateRegistration_(body);
-  if (invalid) return failure_('INVALID', invalid);
-  var state = readState_();
-  if (!isRegistrationOpen_(state.settings)) return failure_('CLOSED');
-
-  var email = String(body.email).trim().toLowerCase();
-  if (state.entries.some(function (entry) { return entry.email.toLowerCase() === email && ACTIVE_STATUSES.indexOf(entry.status) !== -1; })) {
-    return failure_('DUPLICATE');
-  }
-  var active = state.entries.filter(function (entry) { return ACTIVE_STATUSES.indexOf(entry.status) !== -1; });
-  if (body.guitarSource === '租借') {
-    var rented = active.filter(function (entry) { return entry.guitarSource === '租借'; }).length;
-    if (rented >= numberSetting_(state.settings.guitarRentalCapacity, 2)) {
-      return failure_('RENTAL_FULL', undefined, '租借吉他已額滿，請改選自備。');
+function handleRegister_(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const invalid = validateRegistration_(p);
+    if (invalid) return invalid;
+    const settings = getSettings_();
+    const deadlineMs = Date.parse(String(settings.deadline || ''));
+    if (String(settings.open).toLowerCase() !== 'true' || isNaN(deadlineMs) || Date.now() > deadlineMs) {
+      return { ok: false, error: 'CLOSED' };
     }
+    const rows = getRegistrationRows_();
+    const emailKey = p.email.trim().toLowerCase();
+    if (rows.some(function (r) { return isActive_(r) && r.email.trim().toLowerCase() === emailKey; })) {
+      return { ok: false, error: 'DUPLICATE' };
+    }
+    if (p.guitarSource === '租借') {
+      const limit = positiveInt_(settings.guitarRentalLimit, 2);
+      const used = rows.filter(function (r) { return isActive_(r) && r.guitarSource === '租借'; }).length;
+      if (used >= limit) return { ok: false, error: 'RENTAL_FULL', message: '社團可租借的吉他已滿，請改選「自備」。', guitarRentalAvailable: 0 };
+    }
+    const capacity = positiveInt_(settings.capacity, 5);
+    const confirmedCount = rows.filter(function (r) { return r.status === STATUS_CONFIRMED; }).length;
+    const status = confirmedCount < capacity ? STATUS_CONFIRMED : STATUS_WAITLIST;
+    const waitlistPosition = status === STATUS_WAITLIST
+      ? rows.filter(function (r) { return r.status === STATUS_WAITLIST; }).length + 1
+      : null;
+    const code = generateCode_(rows);
+    const now = new Date();
+    getSheet_(REG_SHEET).appendRow([
+      now, code, status, p.name.trim(), p.email.trim(), "'" + p.phone.trim(),
+      p.guitarSource, p.level, p.guitarSource === '租借' ? '是' : '否'
+    ]);
+    const rentalCountAfter = rows.filter(function (r) { return isActive_(r) && r.guitarSource === '租借'; }).length + (p.guitarSource === '租借' ? 1 : 0);
+    return {
+      ok: true, code: code, status: status, waitlistPosition: waitlistPosition,
+      guitarRentalAvailable: Math.max(0, positiveInt_(settings.guitarRentalLimit, 2) - rentalCountAfter)
+    };
+  } finally {
+    lock.releaseLock();
   }
-
-  var capacity = numberSetting_(state.settings.capacity, 5);
-  var status = active.length < capacity ? '正取' : '候補';
-  var code = uniqueCode_(state.entries);
-  var sheet = state.registrations;
-  var row = [new Date(), code, status, String(body.name).trim(), email, "'" + String(body.phone).trim(), body.guitarSource, body.level, body.guitarSource === '租借' ? '是' : '否'];
-  sheet.appendRow(row);
-  var waitlistPosition = status === '候補' ? state.entries.filter(function (entry) { return entry.status === '候補'; }).length + 1 : null;
-  return { ok: true, code: code, status: status, waitlistPosition: waitlistPosition, guitarRentalRemaining: rentalRemaining_(state, body.guitarSource) };
 }
 
-function handleLookup_(body) {
-  var invalid = validateIdentity_(body);
-  if (invalid) return failure_('INVALID', invalid);
-  var entry = findEntry_(body.code, body.email);
-  if (!entry || entry.status === '已取消') return failure_('NOT_FOUND');
-  var state = readState_();
-  var waitlistPosition = null;
-  if (entry.status === '候補') {
-    waitlistPosition = state.entries.filter(function (x) { return x.status === '候補' && x.row <= entry.row; }).length;
-  }
-  return {
-    ok: true,
-    registration: {
-      code: entry.code,
-      status: entry.status,
-      name: maskName_(entry.name),
-      guitarSource: entry.guitarSource,
-      level: entry.level,
-      waitlistPosition: waitlistPosition
-    }
-  };
+function handleLookup_(p) {
+  const credentials = validateCredentials_(p);
+  if (credentials) return credentials;
+  const row = findByCode_(p.code.trim());
+  if (!row || row.email.trim().toLowerCase() !== p.email.trim().toLowerCase()) return { ok: false, error: 'NOT_FOUND' };
+  return { ok: true, registration: {
+    code: row.code, status: row.status, name: maskName_(row.name),
+    guitarSource: row.guitarSource, level: row.level
+  } };
 }
 
-function handleCancel_(body) {
-  var invalid = validateIdentity_(body);
-  if (invalid) return failure_('INVALID', invalid);
-  var entry = findEntry_(body.code, body.email);
-  if (!entry || entry.status === '已取消') return failure_('NOT_FOUND');
-  var wasAccepted = entry.status === '正取';
-  entry.sheet.getRange(entry.row, 3).setValue('已取消');
-  var promoted = null;
-  if (wasAccepted) {
-    var next = readState_().entries.filter(function (x) { return x.status === '候補'; })[0];
-    if (next) {
-      next.sheet.getRange(next.row, 3).setValue('正取');
-      promoted = next.code;
+function handleCancel_(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const credentials = validateCredentials_(p);
+    if (credentials) return credentials;
+    const row = findByCode_(p.code.trim());
+    if (!row || row.email.trim().toLowerCase() !== p.email.trim().toLowerCase() || row.status === STATUS_CANCELLED) {
+      return { ok: false, error: 'NOT_FOUND' };
     }
+    const sheet = getSheet_(REG_SHEET);
+    const wasConfirmed = row.status === STATUS_CONFIRMED;
+    sheet.getRange(row.rowNumber, 3).setValue(STATUS_CANCELLED);
+    if (wasConfirmed) promoteFirstWaitlist_();
+    const settings = getSettings_();
+    const activeRentals = getRegistrationRows_().filter(function (r) { return isActive_(r) && r.guitarSource === '租借'; }).length;
+    return { ok: true, status: STATUS_CANCELLED, guitarRentalAvailable: Math.max(0, positiveInt_(settings.guitarRentalLimit, 2) - activeRentals) };
+  } finally {
+    lock.releaseLock();
   }
-  var after = readState_();
-  return { ok: true, status: '已取消', promotedCode: promoted, guitarRentalRemaining: handleInfo_().guitarRentalRemaining };
 }
 
-function handleAdminList_(body) {
-  var auth = authorizeAdmin_(body.password);
+function handleAdminList_(p) {
+  const auth = authorizeAdmin_(p);
   if (auth) return auth;
-  var state = readState_();
-  return {
-    ok: true,
-    registrations: state.entries.map(function (entry) {
-      return { time: entry.time, code: entry.code, status: entry.status, name: entry.name, email: entry.email,
-        phone: entry.phone, guitarSource: entry.guitarSource, level: entry.level, rentalOccupied: entry.rentalOccupied };
-    }),
-    info: handleInfo_()
-  };
+  return { ok: true, registrations: getRegistrationRows_().map(function (r) {
+    return { time: r.time, code: r.code, status: r.status, name: r.name, email: r.email,
+      phone: r.phone, guitarSource: r.guitarSource, level: r.level, rentalSlot: r.rentalSlot };
+  }) };
 }
 
-function handleAdminSet_(body) {
-  var auth = authorizeAdmin_(body.password);
-  if (auth) return auth;
-  if (typeof body.open !== 'boolean') return failure_('INVALID', 'open');
-  var settings = readState_().settingsSheet;
-  setSetting_(settings, 'open', String(body.open));
-  return { ok: true, open: body.open, info: handleInfo_() };
+function handleAdminSet_(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const auth = authorizeAdmin_(p);
+    if (auth) return auth;
+    if (typeof p.open !== 'boolean') return { ok: false, error: 'INVALID', field: 'open' };
+    setSetting_('open', String(p.open));
+    return { ok: true, open: p.open };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
-function validateRegistration_(body) {
-  if (!validText_(body.name, 1, 80)) return 'name';
-  if (!validEmail_(body.email)) return 'email';
-  if (!validText_(body.phone, 5, 30) || !/^[0-9+()\- .]+$/.test(String(body.phone).trim())) return 'phone';
-  if (body.consent !== true) return 'consent';
-  if (body.guitarSource !== '自備' && body.guitarSource !== '租借') return 'guitarSource';
-  if (body.level !== '完全沒學過' && body.level !== '會幾個和弦') return 'level';
+function validateRegistration_(p) {
+  if (!validText_(p.name, 1, 80)) return { ok: false, error: 'INVALID', field: 'name' };
+  if (typeof p.email !== 'string' || p.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) return { ok: false, error: 'INVALID', field: 'email' };
+  if (typeof p.phone !== 'string' || !/^[0-9+()\-\s]{6,30}$/.test(p.phone.trim())) return { ok: false, error: 'INVALID', field: 'phone' };
+  if (p.consent !== true) return { ok: false, error: 'INVALID', field: 'consent' };
+  if (p.guitarSource !== '自備' && p.guitarSource !== '租借') return { ok: false, error: 'INVALID', field: 'guitarSource' };
+  if (p.level !== '完全沒學過' && p.level !== '會幾個和弦') return { ok: false, error: 'INVALID', field: 'level' };
   return null;
 }
 
-function validateIdentity_(body) {
-  if (!/^[A-HJ-NP-Z2-9]{8}$/.test(String(body.code || '').toUpperCase())) return 'code';
-  if (!validEmail_(body.email)) return 'email';
+function validateCredentials_(p) {
+  if (typeof p.code !== 'string' || !/^[A-Z0-9]{8}$/.test(p.code.trim())) return { ok: false, error: 'INVALID', field: 'code' };
+  if (typeof p.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) return { ok: false, error: 'INVALID', field: 'email' };
   return null;
 }
 
-function readState_() {
-  var ss = getSpreadsheet_();
-  var registrations = ss.getSheetByName(REGISTRATION_SHEET);
-  var settingsSheet = ss.getSheetByName(SETTINGS_SHEET);
-  if (!registrations || !settingsSheet) throw new Error('Run setup() before using the API.');
-  var settings = {};
-  if (settingsSheet.getLastRow() > 1) {
-    settingsSheet.getRange(2, 1, settingsSheet.getLastRow() - 1, 2).getValues().forEach(function (row) {
-      if (row[0] !== '') settings[String(row[0])] = String(row[1]);
-    });
-  }
-  var entries = [];
-  if (registrations.getLastRow() > 1) {
-    registrations.getRange(2, 1, registrations.getLastRow() - 1, REGISTRATION_HEADERS.length).getValues().forEach(function (r, index) {
-      if (!r[1]) return;
-      entries.push({ row: index + 2, time: r[0], code: String(r[1]), status: String(r[2]), name: String(r[3]), email: String(r[4]),
-        phone: String(r[5]).replace(/^'/, ''), guitarSource: String(r[6]), level: String(r[7]), rentalOccupied: String(r[8]), sheet: registrations });
-    });
-  }
-  return { spreadsheet: ss, registrations: registrations, settingsSheet: settingsSheet, settings: settings, entries: entries };
+function authorizeAdmin_(p) {
+  const expected = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  if (!expected) return { ok: false, error: 'ADMIN_NOT_CONFIGURED' };
+  if (typeof p.password !== 'string' || p.password !== expected) return { ok: false, error: 'UNAUTHORIZED' };
+  return null;
 }
 
-function findEntry_(code, email) {
-  var normalizedCode = String(code).toUpperCase();
-  var normalizedEmail = String(email).trim().toLowerCase();
-  return readState_().entries.filter(function (entry) {
-    return entry.code.toUpperCase() === normalizedCode && entry.email.toLowerCase() === normalizedEmail;
-  })[0] || null;
+function promoteFirstWaitlist_() {
+  const next = getRegistrationRows_().find(function (r) { return r.status === STATUS_WAITLIST; });
+  if (next) getSheet_(REG_SHEET).getRange(next.rowNumber, 3).setValue(STATUS_CONFIRMED);
 }
 
-function getSpreadsheet_() {
-  var id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
-  if (id) return SpreadsheetApp.openById(id);
-  var active = SpreadsheetApp.getActiveSpreadsheet();
-  if (!active) throw new Error('Spreadsheet ID missing. Run setup() from the bound spreadsheet.');
-  return active;
+function findByCode_(code) {
+  return getRegistrationRows_().find(function (r) { return r.code === code; }) || null;
 }
 
-function setSetting_(sheet, key, value) {
-  var last = sheet.getLastRow();
-  if (last > 1) {
-    var rows = sheet.getRange(2, 1, last - 1, 2).getValues();
-    for (var i = 0; i < rows.length; i++) {
-      if (String(rows[i][0]) === key) { sheet.getRange(i + 2, 2).setValue(value); return; }
-    }
+function getRegistrationRows_() {
+  const sheet = getSheet_(REG_SHEET);
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, REG_HEADERS.length).getValues().map(function (v, i) {
+    return { rowNumber: i + 2, time: v[0], code: String(v[1] || ''), status: String(v[2] || ''),
+      name: String(v[3] || ''), email: String(v[4] || ''), phone: String(v[5] || '').replace(/^'/, ''),
+      guitarSource: String(v[6] || ''), level: String(v[7] || ''), rentalSlot: String(v[8] || '') };
+  });
+}
+
+function getSettings_() { return readSettings_(getSheet_(SETTINGS_SHEET)); }
+
+function readSettings_(sheet) {
+  const values = sheet.getDataRange().getValues();
+  const result = {};
+  values.slice(1).forEach(function (row) {
+    if (row[0] !== '' && row[0] != null) result[String(row[0])] = String(row[1]);
+  });
+  return result;
+}
+
+function setSetting_(key, value) {
+  const sheet = getSheet_(SETTINGS_SHEET);
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === key) { sheet.getRange(i + 1, 2).setValue(value); return; }
   }
   sheet.appendRow([key, value]);
 }
 
-function authorizeAdmin_(password) {
-  var saved = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
-  if (!saved) return failure_('ADMIN_PASSWORD_NOT_SET');
-  if (typeof password !== 'string' || !constantTimeEquals_(password, saved)) return failure_('UNAUTHORIZED');
-  return null;
+function getSheet_(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('找不到綁定的試算表。');
+  const sheet = ss.getSheetByName(name);
+  if (!sheet) throw new Error('缺少工作表：' + name + '。請先執行 setup()。');
+  return sheet;
 }
 
-function constantTimeEquals_(a, b) {
-  var mismatch = a.length ^ b.length;
-  var length = Math.max(a.length, b.length);
-  for (var i = 0; i < length; i++) mismatch |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return mismatch === 0;
+function isActive_(row) { return row.status === STATUS_CONFIRMED || row.status === STATUS_WAITLIST; }
+function positiveInt_(value, fallback) {
+  const n = parseInt(value, 10);
+  return isFinite(n) && n >= 0 ? n : fallback;
 }
-
-function uniqueCode_(entries) {
-  var used = {};
-  entries.forEach(function (entry) { used[entry.code] = true; });
-  for (var attempt = 0; attempt < 20; attempt++) {
-    var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Math.random());
-    var code = '';
-    for (var i = 0; i < 8; i++) code += CODE_ALPHABET[(bytes[i] & 255) % CODE_ALPHABET.length];
-    if (!used[code]) return code;
-  }
-  throw new Error('Could not generate a unique lookup code.');
-}
-
-function rentalRemaining_(state, newlySelected) {
-  var current = state.entries.filter(function (entry) { return ACTIVE_STATUSES.indexOf(entry.status) !== -1 && entry.guitarSource === '租借'; }).length;
-  if (newlySelected === '租借') current++;
-  return Math.max(0, numberSetting_(state.settings.guitarRentalCapacity, 2) - current);
-}
-
-function isRegistrationOpen_(settings) {
-  var deadline = new Date(settings.deadline);
-  return String(settings.open).toLowerCase() === 'true' && !isNaN(deadline.getTime()) && new Date() <= deadline;
-}
-
-function numberSetting_(value, fallback) {
-  var number = Number(value);
-  return isFinite(number) && number >= 0 ? Math.floor(number) : fallback;
-}
-
-function validText_(value, min, max) {
-  return typeof value === 'string' && value.trim().length >= min && value.trim().length <= max;
-}
-
-function validEmail_(value) {
-  return typeof value === 'string' && value.trim().length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
-
+function validText_(value, min, max) { return typeof value === 'string' && value.trim().length >= min && value.trim().length <= max; }
 function maskName_(name) {
-  var chars = Array.from(String(name));
-  if (chars.length <= 1) return chars[0] || '';
-  if (chars.length === 2) return chars[0] + 'Ｏ';
-  return chars[0] + 'Ｏ' + chars.slice(2).join('');
+  const chars = Array.from(name);
+  if (chars.length < 2) return 'Ｏ';
+  return chars.length === 2 ? chars[0] + 'Ｏ' : chars[0] + 'Ｏ'.repeat(chars.length - 2) + chars[chars.length - 1];
 }
-
-function withScriptLock_(callback) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try { return callback(); }
-  finally { lock.releaseLock(); }
+function generateCode_(rows) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code;
+  do {
+    code = '';
+    for (let i = 0; i < 8; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+  } while (rows.some(function (r) { return r.code === code; }));
+  return code;
 }
-
-function failure_(error, field, message) {
-  var response = { ok: false, error: error };
-  if (field) response.field = field;
-  if (message) response.message = message;
-  return response;
-}
-
-function serverError_(err) {
-  console.error(err && err.stack ? err.stack : err);
-  return failure_('SERVER');
-}
-
 function jsonOutput_(value) {
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
+}
+function serverError_(err) {
+  console.error(err && err.stack ? err.stack : err);
+  return { ok: false, error: 'SERVER' };
 }
